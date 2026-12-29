@@ -88,13 +88,21 @@
 // module.exports = { getConnection };
 
 
+
 const mysql = require("mysql2/promise");
+const fs = require("fs");
+const path = require("path");
 require("dotenv").config();
 
 let pool;
 
 async function initDB() {
   if (!pool) {
+    const ca = fs.readFileSync(
+      path.join(__dirname, "enzonic-ca.pem"),
+      "utf8"
+    );
+
     pool = mysql.createPool({
       host: process.env.DB_HOST,
       port: Number(process.env.DB_PORT),
@@ -106,11 +114,12 @@ async function initDB() {
       connectionLimit: 10,
       queueLimit: 0,
 
-      // Enzonic requires TLS
-      ssl: {}
+      ssl: {
+        ca: ca,
+        rejectUnauthorized: true
+      }
     });
 
-    // Test the actual database connection
     await pool.query("SELECT 1");
 
     console.log("✅ Connected to Enzonic MySQL!");
@@ -124,7 +133,7 @@ async function getConnection() {
 }
 
 module.exports = { getConnection };
-
+  
 
 
 
