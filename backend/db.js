@@ -47,8 +47,48 @@
 
 
 
+
+
+
+
+
+
+// const mysql = require("mysql2/promise");
+// const fs = require("fs");
+// require("dotenv").config();
+
+// let pool;
+
+// async function initDB() {
+//   if (!pool) {
+//     pool = mysql.createPool({
+//       host: process.env.DB_HOST,
+//       port: process.env.DB_PORT,
+//       user: process.env.DB_USER,
+//       password: process.env.DB_PASSWORD,
+//       database: process.env.DB_NAME,
+//       waitForConnections: true,
+//       connectionLimit: 10,
+//       queueLimit: 0,
+//       ssl: {
+//         ca: fs.readFileSync(__dirname + "/ca.pem"), // <-- Use your certificate
+//       },
+//     });
+//     console.log("✅ Connected to Aiven MySQL!");
+//   }
+//   return pool;
+// }
+
+// // Helper function — returns a connection for each query
+// async function getConnection() {
+//   const db = await initDB();
+//   return db;
+// }
+
+// module.exports = { getConnection };
+
+
 const mysql = require("mysql2/promise");
-const fs = require("fs");
 require("dotenv").config();
 
 let pool;
@@ -57,26 +97,40 @@ async function initDB() {
   if (!pool) {
     pool = mysql.createPool({
       host: process.env.DB_HOST,
-      port: process.env.DB_PORT,
+      port: Number(process.env.DB_PORT),
       user: process.env.DB_USER,
       password: process.env.DB_PASSWORD,
       database: process.env.DB_NAME,
+
       waitForConnections: true,
       connectionLimit: 10,
       queueLimit: 0,
-      ssl: {
-        ca: fs.readFileSync(__dirname + "/ca.pem"), // <-- Use your certificate
-      },
+
+      // Enzonic requires TLS
+      ssl: {}
     });
-    console.log("✅ Connected to Aiven MySQL!");
+
+    // Test the actual database connection
+    await pool.query("SELECT 1");
+
+    console.log("✅ Connected to Enzonic MySQL!");
   }
+
   return pool;
 }
 
-// Helper function — returns a connection for each query
 async function getConnection() {
-  const db = await initDB();
-  return db;
+  return await initDB();
 }
 
 module.exports = { getConnection };
+
+
+
+
+// What changed?
+// - Removed fs because we no longer need to read Aiven's ca.pem.
+// - Removed the Aiven-specific certificate configuration.
+// - Enabled TLS using ssl: {}.
+// - Added a real connection test.
+// - Kept your existing getConnection() export.
